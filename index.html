@@ -3,226 +3,241 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LAI_Maintenance (賴 查核保養 v2.0)</title>
+    <title>LAI_Maintenance 查核系統 v2.0</title>
     <script src="https://unpkg.com/html5-qrcode"></script>
     <style>
         :root {
-            --primary-color: #007bff;
-            --bg-color: #f4f7f6;
-            --card-bg: #ffffff;
-            --danger-color: #dc3545;
-            --drive-color: #198754; 
-            --scan-color: #6f42c1;
+            --primary: #007bff;
+            --scan: #6f42c1;
+            --bg: #f4f7f6;
+            --card: #ffffff;
         }
         body { 
-            font-family: 'Segoe UI', sans-serif; 
-            background-color: var(--bg-color); 
-            margin: 0; display: flex; justify-content: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background: var(--bg); margin: 0; padding: 15px; 
+            display: flex; justify-content: center; 
         }
-        #app-screen { width: 100%; max-width: 500px; padding: 20px; box-sizing: border-box; }
-        .author-header { text-align: center; font-size: 0.75rem; color: #999; padding-bottom: 10px; }
-        .header-title { text-align: center; margin-bottom: 20px; }
-        .card { background: var(--card-bg); padding: 15px; border-radius: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 15px; }
-        .section-title { font-weight: bold; color: #555; margin-bottom: 8px; display: block; }
+        .container { width: 100%; max-width: 480px; }
+        .card { 
+            background: var(--card); padding: 20px; border-radius: 16px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08); margin-bottom: 20px; 
+        }
+        h2 { text-align: center; color: #333; margin-top: 0; font-size: 1.4rem; }
+        label { font-weight: bold; display: block; margin-bottom: 8px; color: #555; font-size: 0.9rem; }
         
-        input, textarea, select { 
-            width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 8px; 
-            font-size: 16px; box-sizing: border-box; margin-bottom: 10px;
+        input, textarea { 
+            width: 100%; padding: 12px; border: 2px solid #eee; border-radius: 10px; 
+            box-sizing: border-box; margin-bottom: 15px; font-size: 16px; outline: none;
+            transition: border-color 0.3s;
+        }
+        input:focus, textarea:focus { border-color: var(--primary); }
+
+        .btn { 
+            width: 100%; padding: 15px; border: none; border-radius: 12px; 
+            font-size: 1rem; font-weight: bold; cursor: pointer; color: white; 
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            margin-bottom: 10px; transition: opacity 0.2s;
+        }
+        .btn:active { opacity: 0.8; }
+        .btn-scan { background: var(--scan); }
+        .btn-cam { background: #ffc107; color: #333; }
+        .btn-save { background: var(--primary); margin-top: 10px; font-size: 1.1rem; }
+
+        #reader { 
+            width: 100%; border-radius: 12px; overflow: hidden; 
+            display: none; margin-bottom: 15px; border: 2px solid var(--scan);
+        }
+        .machine-info-box { 
+            background: #f0ebf8; padding: 12px; border-radius: 10px; 
+            text-align: center; color: var(--scan); font-weight: bold; margin-bottom: 15px;
+            border: 1px dashed var(--scan);
         }
 
-        /* QR 掃描區域 */
-        #reader { width: 100%; border-radius: 8px; overflow: hidden; display: none; margin-bottom: 10px; }
-        .machine-display { 
-            background: #e9ecef; padding: 10px; border-radius: 8px; 
-            text-align: center; font-weight: bold; color: var(--scan-color); font-size: 1.1rem;
-        }
-
-        .photo-controls { display: flex; gap: 10px; margin-bottom: 10px; }
-        .btn-main { 
-            width: 100%; border: none; border-radius: 12px; padding: 15px;
-            font-weight: bold; cursor: pointer; color: white; font-size: 1rem;
-            display: flex; align-items: center; justify-content: center; gap: 8px;
-        }
-        .btn-scan { background-color: var(--scan-color); }
-        .btn-cam { background-color: #ffc107; color: #333; }
-        .btn-save { background-color: var(--primary-color); grid-column: span 2; }
-        
         #preview-container { 
-            width: 100%; aspect-ratio: 4/3; background: #eee; border-radius: 8px; 
-            display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative;
+            width: 100%; aspect-ratio: 4/3; background: #f8f9fa; border-radius: 12px; 
+            display: flex; align-items: center; justify-content: center; 
+            overflow: hidden; border: 2px dashed #ddd; position: relative;
         }
         #preview-img { width: 100%; height: 100%; object-fit: contain; display: none; }
-        
+        #placeholder-text { color: #aaa; font-size: 0.9rem; }
+
         /* 狀態彈窗 */
-        #status-modal {
-            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.6); z-index: 2000; justify-content: center; align-items: center;
+        #status-modal { 
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0,0,0,0.7); z-index: 999; justify-content: center; align-items: center; 
         }
-        .status-box { background: white; padding: 25px; border-radius: 12px; text-align: center; width: 250px; }
-        
-        .hidden { display: none; }
+        .status-content { background: white; padding: 30px; border-radius: 15px; text-align: center; }
+        .spinner { 
+            border: 4px solid #f3f3f3; border-top: 4px solid var(--primary); 
+            border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; 
+            margin: 0 auto 15px;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     </style>
 </head>
 <body>
 
 <div id="status-modal">
-    <div class="status-box">
-        <div id="status-text">處理中...</div>
-        <button onclick="closeStatusModal()" id="status-close" style="margin-top:10px; display:none;">關閉</button>
+    <div class="status-content">
+        <div class="spinner"></div>
+        <div id="status-text" style="color:#333; font-weight:bold;">處理中，請稍候...</div>
     </div>
 </div>
 
-<div id="app-screen">
-    <div class="author-header">Author: DERER LIN</div>
-    <div class="header-title"><h2>LAI_Maintenance<br>賴 查核保養系統</h2></div>
-
+<div class="container">
     <div class="card">
-        <span class="section-title">0. 基本資訊 (Basic Info)</span>
-        <input type="text" id="input-worker-id" placeholder="請輸入員工編號 (Worker ID)">
+        <h2>LAI 查核保養系統</h2>
         
-        <button class="btn-main btn-scan" onclick="toggleScanner()">🔍 掃描機械編號 (QR Scan)</button>
+        <label>1. 員工資訊</label>
+        <input type="text" id="workerId" placeholder="請輸入您的工號">
+        
+        <label>2. 機械掃描</label>
+        <button class="btn btn-scan" onclick="startQRScanner()">🔍 掃描機械 QR Code</button>
         <div id="reader"></div>
-        <div class="machine-display" id="machine-display">尚未掃描機械</div>
+        <div class="machine-info-box" id="machineDisplay">尚未辨識機械編號</div>
     </div>
 
     <div class="card">
-        <span class="section-title">1. 圖片紀錄 (Photo)</span>
-        <div class="photo-controls">
-            <button class="btn-main btn-cam" onclick="document.getElementById('input-cam').click()">📷 拍照</button>
-            <input type="file" id="input-cam" accept="image/*" capture="environment" class="hidden" onchange="handleFile(this)">
-        </div>
+        <label>3. 拍照上傳</label>
+        <button class="btn btn-cam" onclick="document.getElementById('camInput').click()">📷 開啟相機 / 選取照片</button>
+        <input type="file" id="camInput" accept="image/*" capture="environment" style="display:none" onchange="handleImage(this)">
+        
         <div id="preview-container">
-            <span id="placeholder">照片預覽</span>
+            <span id="placeholder-text">照片預覽區域</span>
             <img id="preview-img">
         </div>
     </div>
 
     <div class="card">
-        <span class="section-title">2. 文字備註 (Note)</span>
-        <textarea id="noteInput" rows="4" placeholder="請輸入保養心得或掃描後自動帶入..."></textarea>
-    </div>
-
-    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-        <button class="btn-main btn-save" onclick="saveToCloud()">💾 儲存資料 (Save to Excel)</button>
-        <button class="btn-main" style="background:#6c757d;" onclick="window.open('https://docs.google.com/spreadsheets/d/1wP9pRJPUAGuNNfe58mMFloNn1CgHJTn1-DOLutPsVgw/edit')">📊 檢視 Excel</button>
+        <label>4. 填寫備註</label>
+        <textarea id="noteInput" rows="3" placeholder="請輸入保養備註說明..."></textarea>
+        
+        <button class="btn btn-save" onclick="submitData()">💾 儲存並提交 Excel</button>
     </div>
 </div>
 
 <script>
-    const FIXED_SCRIPT_ID = "AKfycbzERkkQ_ni8O1adzOQLyWLRw-ovcmAKN-Ufs9fxwWsGA74gah8K1L05UmcDHeGFvA-z4Q"; // 替換為你的 GAS ID
-    const FIXED_FOLDER_ID = "1MCaCvWS73lyPd90yMXnDrD5BqiEw7O08";
-    const TARGET_EXCEL_URL = "https://docs.google.com/spreadsheets/d/18VGiWjdcdmVTsZhMq3gerXfC-ERJyiJ_SwSfcOi1ymI/edit";
+    // ================= 配置設定 =================
+    // 請將下方的網址替換為您部署 GAS 後取得的「網頁應用程式」網址
+    const FIXED_SCRIPT_URL = "https://script.google.com/macros/s/你的發佈ID/exec"; 
 
-    let processedImageBase64 = "";
-    let html5QrCode;
     let currentMachineId = "";
+    let base64ImageData = "";
+    let html5QrCodeScanner;
 
-    // === QR 掃描邏輯 ===
-    function toggleScanner() {
+    // === QR Code 掃描功能 ===
+    function startQRScanner() {
         const reader = document.getElementById('reader');
-        if (reader.style.display === 'block') {
-            stopScanner();
-        } else {
-            startScanner();
-        }
-    }
+        reader.style.display = 'block';
+        
+        html5QrCodeScanner = new Html5Qrcode("reader");
+        const config = { fps: 10, qrbox: { width: 250, height: 250 } };
 
-    function startScanner() {
-        document.getElementById('reader').style.display = 'block';
-        html5QrCode = new Html5Qrcode("reader");
-        html5QrCode.start(
-            { facingMode: "environment" },
-            { fps: 10, qrbox: 250 },
+        html5QrCodeScanner.start(
+            { facingMode: "environment" }, 
+            config, 
             (decodedText) => {
                 currentMachineId = decodedText;
-                document.getElementById('machine-display').innerText = "機械編號: " + decodedText;
-                fetchExcelInfo(decodedText); // 掃描後去另一份 Excel 抓資料
-                stopScanner();
+                document.getElementById('machineDisplay').innerText = "機械編號: " + decodedText;
+                stopQRScanner();
             }
-        ).catch(err => alert("相機啟動失敗"));
+        ).catch(err => {
+            alert("無法啟動相機: " + err);
+            reader.style.display = 'none';
+        });
     }
 
-    function stopScanner() {
-        if (html5QrCode) {
-            html5QrCode.stop().then(() => {
+    function stopQRScanner() {
+        if (html5QrCodeScanner) {
+            html5QrCodeScanner.stop().then(() => {
                 document.getElementById('reader').style.display = 'none';
             });
         }
     }
 
-    // === 抓取 Excel 資料 (模擬功能，需配對 GAS) ===
-    function fetchExcelInfo(id) {
-        // 這裡會發送請求給 GAS 去讀取你提供的 18VGi... 試算表
-        console.log("正在查詢機械資訊: " + id);
-        // 預留：fetch(`${scriptUrl}?action=getMachine&id=${id}`)...
-    }
-
-    // === 圖片處理 ===
-    function handleFile(input) {
+    // === 圖片處理與預覽 ===
+    function handleImage(input) {
         if (input.files && input.files[0]) {
+            const file = input.files[0];
             const reader = new FileReader();
+            
+            showModal("正在處理圖片...");
+            
             reader.onload = function(e) {
                 const img = new Image();
                 img.onload = function() {
                     const canvas = document.createElement('canvas');
                     const ctx = canvas.getContext('2d');
-                    canvas.width = 800; canvas.height = 600;
-                    ctx.drawImage(img, 0, 0, 800, 600);
-                    processedImageBase64 = canvas.toDataURL('image/jpeg', 0.8);
-                    document.getElementById('preview-img').src = processedImageBase64;
+                    
+                    // 壓縮與調整尺寸 (設定最大寬度 800px)
+                    const maxWidth = 800;
+                    const scale = maxWidth / img.width;
+                    canvas.width = maxWidth;
+                    canvas.height = img.height * scale;
+                    
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    base64ImageData = canvas.toDataURL('image/jpeg', 0.8);
+                    
+                    // 顯示預覽
+                    document.getElementById('preview-img').src = base64ImageData;
                     document.getElementById('preview-img').style.display = 'block';
-                    document.getElementById('placeholder').style.display = 'none';
+                    document.getElementById('placeholder-text').style.display = 'none';
+                    hideModal();
                 };
                 img.src = e.target.result;
-            }
-            reader.readAsDataURL(input.files[0]);
+            };
+            reader.readAsDataURL(file);
         }
     }
 
-    // === 儲存至雲端 (7 個欄位) ===
-    function saveToCloud() {
-        const workerId = document.getElementById('input-worker-id').value;
-        const note = document.getElementById('noteInput').value;
-        
-        if (!workerId || !currentMachineId) {
-            alert("請確保已輸入員工編號並掃描機械！");
-            return;
-        }
+    // === 提交資料到 GAS ===
+    function submitData() {
+        const workerId = document.getElementById('workerId').value.trim();
+        const note = document.getElementById('noteInput').value.trim();
 
-        showStatus('loading', '上傳中...');
+        // 檢查必填項
+        if (!workerId) return alert("請輸入員工編號！");
+        if (!currentMachineId) return alert("請先掃描機械 QR Code！");
+        if (!base64ImageData) return alert("請先拍攝保養照片！");
 
+        showModal("資料上傳中，請稍候...");
+
+        // 產生照片名稱：機械編號_時間戳記
         const now = new Date();
-        const photoName = `${currentMachineId}_${now.getTime()}.jpg`;
+        const ts = now.getFullYear() + (now.getMonth()+1).toString().padStart(2,'0') + now.getDate().toString().padStart(2,'0') + "_" + now.getHours().toString().padStart(2,'0') + now.getMinutes().toString().padStart(2,'0');
+        const photoName = `${currentMachineId}_${ts}.jpg`;
 
         const payload = {
-            action: "saveData",
-            timestamp: now.toLocaleString(), // 1. 建檔時間
-            machineId: currentMachineId,     // 2. 機械編號
-            workerId: workerId,               // 3. 員工編號
-            image: processedImageBase64,      // 4. Image
-            note: note,                       // 5. Note
-            photoName: photoName,             // 6. 照片名稱
-            folderId: FIXED_FOLDER_ID
+            machineId: currentMachineId,
+            workerId: workerId,
+            note: note,
+            image: base64ImageData,
+            photoName: photoName
         };
 
-        fetch(`https://script.google.com/macros/s/${FIXED_SCRIPT_ID}/exec`, {
+        // 發送資料
+        fetch(FIXED_SCRIPT_URL, {
             method: 'POST',
+            mode: 'no-cors', // 配合 GAS 的跨域限制
             body: JSON.stringify(payload)
         })
-        .then(res => res.json())
-        .then(data => {
-            showStatus('success', '儲存成功！');
-            setTimeout(closeStatusModal, 2000);
+        .then(() => {
+            alert("✅ 資料上傳成功！");
+            location.reload(); // 成功後重新整理頁面
         })
-        .catch(err => showStatus('error', '儲存失敗，請檢查網路'));
+        .catch(err => {
+            alert("❌ 上傳失敗: " + err);
+            hideModal();
+        });
     }
 
-    function showStatus(type, text) {
-        document.getElementById('status-modal').style.display = 'flex';
+    // === UI 輔助功能 ===
+    function showModal(text) {
         document.getElementById('status-text').innerText = text;
+        document.getElementById('status-modal').style.display = 'flex';
     }
 
-    function closeStatusModal() {
+    function hideModal() {
         document.getElementById('status-modal').style.display = 'none';
     }
 </script>
